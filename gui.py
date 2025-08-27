@@ -19,16 +19,15 @@ class Gui:
     wWidth = 1180
 
     def __init__(self):
-        global MainWindow
-        MainWindow = tkinter.Tk()
-        MainWindow.geometry('1200x720')
-        MainWindow.resizable(width=False, height=False)
+        self.MainWindow = tkinter.Tk()
+        self.MainWindow.geometry('1200x720')
+        self.MainWindow.resizable(width=False, height=False)
 
         self.DT = DisplayTumor()
 
         self.fileName = tkinter.StringVar()
 
-        self.FirstFrame = Frames(self, MainWindow, self.wWidth, self.wHeight, 0, 0)
+        self.FirstFrame = Frames(self, self.MainWindow, self.wWidth, self.wHeight, 0, 0)
         self.FirstFrame.btnView['state'] = 'disable'
 
         self.listOfWinFrame.append(self.FirstFrame)
@@ -48,26 +47,23 @@ class Gui:
         browseBtn = tkinter.Button(self.FirstFrame.getFrames(), text="Browse", width=8, command=self.browseWindow)
         browseBtn.place(x=800, y=550)
 
-        MainWindow.mainloop()
+        self.MainWindow.mainloop()
 
     def getListOfWinFrame(self):
         return self.listOfWinFrame
 
     def browseWindow(self):
-        global mriImage
         FILEOPENOPTIONS = dict(defaultextension='*.*',
                                filetypes=[('jpg', '*.jpg'), ('png', '*.png'), ('jpeg', '*.jpeg'), ('All Files', '*.*')])
         self.fileName = filedialog.askopenfilename(**FILEOPENOPTIONS)
         image = Image.open(self.fileName)
         imageName = str(self.fileName)
-        mriImage = cv.imread(imageName, 1)
+        self.mriImage = cv.imread(imageName, 1)
         self.listOfWinFrame[0].readImage(image)
         self.listOfWinFrame[0].displayImage()
         self.DT.readImage(image)
 
     def check(self):
-        global mriImage
-        #print(mriImage)
         if (self.val.get() == 1):
             self.listOfWinFrame = 0
             self.listOfWinFrame = list()
@@ -75,7 +71,7 @@ class Gui:
 
             self.listOfWinFrame[0].setCallObject(self.DT)
 
-            res = predictTumor(mriImage)
+            res = predictTumor(self.mriImage)
             
             if res > 0.5:
                 resLabel = tkinter.Label(self.FirstFrame.getFrames(), text="Tumor Detected", height=1, width=20)
@@ -87,23 +83,33 @@ class Gui:
             resLabel.place(x=700, y=450)
 
         elif (self.val.get() == 2):
-            self.listOfWinFrame = 0
-            self.listOfWinFrame = list()
-            self.listOfWinFrame.append(self.FirstFrame)
+            try:
+                self.listOfWinFrame = 0
+                self.listOfWinFrame = list()
+                self.listOfWinFrame.append(self.FirstFrame)
 
-            self.listOfWinFrame[0].setCallObject(self.DT)
-            self.listOfWinFrame[0].setMethod(self.DT.removeNoise)
-            secFrame = Frames(self, MainWindow, self.wWidth, self.wHeight, self.DT.displayTumor, self.DT)
+                self.listOfWinFrame[0].setCallObject(self.DT)
+                self.listOfWinFrame[0].setMethod(self.DT.removeNoise)
+                
+                # Create second frame for tumor visualization
+                secFrame = Frames(self, self.MainWindow, self.wWidth, self.wHeight, self.DT.displayTumor, self.DT)
+                self.listOfWinFrame.append(secFrame)
 
-            self.listOfWinFrame.append(secFrame)
+                # Hide all frames except the first one
+                for i in range(len(self.listOfWinFrame)):
+                    if (i != 0):
+                        self.listOfWinFrame[i].hide()
+                self.listOfWinFrame[0].unhide()
 
-
-            for i in range(len(self.listOfWinFrame)):
-                if (i != 0):
-                    self.listOfWinFrame[i].hide()
-            self.listOfWinFrame[0].unhide()
-
-            if (len(self.listOfWinFrame) > 1):
+                # Enable the View button
+                if (len(self.listOfWinFrame) > 1):
+                    self.listOfWinFrame[0].btnView['state'] = 'active'
+                
+                print("Tumor visualization setup completed")
+                
+            except Exception as e:
+                print(f"Error setting up tumor visualization: {e}")
+                # Fallback: just enable the view button on the first frame
                 self.listOfWinFrame[0].btnView['state'] = 'active'
 
         else:
